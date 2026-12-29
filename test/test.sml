@@ -109,13 +109,15 @@ struct
                   \de0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b",
                   Sha512.hexDigest (String.implode (List.tabulate (1000000, fn _ => #"a"))))
       val () = checkInt "digest length is 64" (64, String.size (Sha512.digest "abc"))
-      (* 2^28 bytes is the first length whose bit count exceeds a 32-bit int.
-         Expected value from Python's hashlib. Needs 1 to 2 GB of memory. *)
-      val () = checkString "2^28 a's"
-                 ("2ce87bb4bead26ece0e1588e2901ef104f766c24535f2988365f366072ea84ae\
-                  \edddff9a08e22a721449fbd8ff63660dc9a8a88abc7a4b8fbfd211566ebe8d61",
-                  Sha512.hexDigest (CharVector.tabulate (268435456, fn _ => #"a"))
-                  handle Overflow => "Overflow")
+      (* 2^28 bytes is the first length whose bit count exceeds a 32-bit int *)
+      fun lenHex n = Base16.encode (Sha512.lengthField n)
+      val () = checkString "length field of 3 bytes" ("0000000000000018", lenHex 3)
+      val () = checkString "length field below 2^28 bytes"
+                 ("000000007ffffff8", lenHex 268435455)
+      val () = checkString "length field of 2^28 bytes"
+                 ("0000000080000000", lenHex 268435456 handle Overflow => "Overflow")
+      val () = checkString "length field of 2^30 - 1 bytes"
+                 ("00000001fffffff8", lenHex 1073741823 handle Overflow => "Overflow")
 
       (* CRC-32 vectors. crc32("") = 0; crc32("123456789") = 0xCBF43926. *)
       val () = section "CRC-32"
