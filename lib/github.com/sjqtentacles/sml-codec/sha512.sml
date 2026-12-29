@@ -124,7 +124,8 @@ struct
         , 0wx510e527fade682d1, 0wx9b05688c2b3e6c1f
         , 0wx1f83d9abfb41bd6b, 0wx5be0cd19137e2179 ]
       val mlen   = String.size msg
-      val bitlen = mlen * 8
+      (* in Word64: mlen * 8 overflows a 32-bit int from 2^28 bytes on *)
+      val bitlen = Word64.<< (Word64.fromInt mlen, 0w3)
       (* Padding: 0x80, zeros, 16-byte BE length (we only handle mlen < 2^61) *)
       val pad1   = String.str (Char.chr 128)
       val fill   = (112 - (mlen + 1) mod 128 + 128) mod 128
@@ -133,7 +134,7 @@ struct
       val lenhi  = "\000\000\000\000\000\000\000\000"
       val lenlo  = String.implode (List.tabulate (8, fn i =>
                      Char.chr (Word64.toInt (Word64.andb
-                       (Word64.>> (Word64.fromInt bitlen,
+                       (Word64.>> (bitlen,
                                    Word.fromInt (56 - i*8)), 0wxff)))))
       val padded = msg ^ pad1 ^ zeros ^ lenhi ^ lenlo
       val nblk   = String.size padded div 128

@@ -127,14 +127,14 @@ lib/github.com/sjqtentacles/sml-codec/
   sml-codec.mlb    public basis
 test/
   harness.sml  shared assertion harness
-  test.sml     RFC-vector suite (35 checks)
+  test.sml     RFC-vector suite (59 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-35 deterministic checks against the RFC 4648 (Base16/Base64), RFC 3174
+59 deterministic checks against the RFC 4648 (Base16/Base64), RFC 3174
 (SHA-1, including the one-million-`a` vector), RFC 6234 (SHA-256), and
 standard CRC-32 (`crc32("123456789") = 0xCBF43926`) vectors. Run
 `make all-tests` to verify identical output under both compilers.

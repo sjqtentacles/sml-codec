@@ -39,6 +39,21 @@ struct
       val () = checkBool "encode/decode roundtrip"
                  (true, Base64.decode (Base64.encode "The quick brown fox") = SOME "The quick brown fox")
 
+      val () = section "Base64 misplaced padding"
+      fun rejects s = checkBool ("decode " ^ s ^ " is NONE") (true, Base64.decode s = NONE)
+      val () = List.app rejects
+                 [ "Zg==Zg==", "Zm8=Zm8=", "Z=g", "Z=g=", "=Zg=", "Zg="
+                 , "Zm8==", "Zm9v=", "Zm9v==", "Zm9v====", "Zg======"
+                 , "Z===", "=", "==", "====" ]
+      val () = checkBool "decode padded last group after a full one"
+                 (true, Base64.decode "Zm9vYg==" = SOME "foob"
+                        andalso Base64.decode "Zm9vYmE=" = SOME "fooba")
+      val () = checkBool "decode unpadded last group"
+                 (true, Base64.decode "Zm9vYg" = SOME "foob"
+                        andalso Base64.decode "Zm9vYmE" = SOME "fooba")
+      val () = checkBool "decode padded URL-safe"
+                 (true, Base64.decode "-_8=" = SOME (String.implode [Char.chr 0xfb, Char.chr 0xff]))
+
       val () = section "Base64 URL-safe"
       (* 0xfb 0xff -> standard "+/8=" ; url-safe "-_8" *)
       val () = checkString "url-safe alphabet"
@@ -94,6 +109,13 @@ struct
                   \de0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b",
                   Sha512.hexDigest (String.implode (List.tabulate (1000000, fn _ => #"a"))))
       val () = checkInt "digest length is 64" (64, String.size (Sha512.digest "abc"))
+      (* 2^28 bytes is the first length whose bit count exceeds a 32-bit int.
+         Expected value from Python's hashlib. Needs 1 to 2 GB of memory. *)
+      val () = checkString "2^28 a's"
+                 ("2ce87bb4bead26ece0e1588e2901ef104f766c24535f2988365f366072ea84ae\
+                  \edddff9a08e22a721449fbd8ff63660dc9a8a88abc7a4b8fbfd211566ebe8d61",
+                  Sha512.hexDigest (CharVector.tabulate (268435456, fn _ => #"a"))
+                  handle Overflow => "Overflow")
 
       (* CRC-32 vectors. crc32("") = 0; crc32("123456789") = 0xCBF43926. *)
       val () = section "CRC-32"
