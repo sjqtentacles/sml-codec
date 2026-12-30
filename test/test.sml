@@ -39,6 +39,21 @@ struct
       val () = checkBool "encode/decode roundtrip"
                  (true, Base64.decode (Base64.encode "The quick brown fox") = SOME "The quick brown fox")
 
+      val () = section "Base64 misplaced padding"
+      fun rejects s = checkBool ("decode " ^ s ^ " is NONE") (true, Base64.decode s = NONE)
+      val () = List.app rejects
+                 [ "Zg==Zg==", "Zm8=Zm8=", "Z=g", "Z=g=", "=Zg=", "Zg="
+                 , "Zm8==", "Zm9v=", "Zm9v==", "Zm9v====", "Zg======"
+                 , "Z===", "=", "==", "====" ]
+      val () = checkBool "decode padded last group after a full one"
+                 (true, Base64.decode "Zm9vYg==" = SOME "foob"
+                        andalso Base64.decode "Zm9vYmE=" = SOME "fooba")
+      val () = checkBool "decode unpadded last group"
+                 (true, Base64.decode "Zm9vYg" = SOME "foob"
+                        andalso Base64.decode "Zm9vYmE" = SOME "fooba")
+      val () = checkBool "decode padded URL-safe"
+                 (true, Base64.decode "-_8=" = SOME (String.implode [Char.chr 0xfb, Char.chr 0xff]))
+
       val () = section "Base64 URL-safe"
       (* 0xfb 0xff -> standard "+/8=" ; url-safe "-_8" *)
       val () = checkString "url-safe alphabet"
@@ -94,6 +109,15 @@ struct
                   \de0ff244877ea60a4cb0432ce577c31beb009c5c2c49aa2e4eadb217ad8cc09b",
                   Sha512.hexDigest (String.implode (List.tabulate (1000000, fn _ => #"a"))))
       val () = checkInt "digest length is 64" (64, String.size (Sha512.digest "abc"))
+      (* 2^28 bytes is the first length whose bit count exceeds a 32-bit int *)
+      fun lenHex n = Base16.encode (Sha512.lengthField n)
+      val () = checkString "length field of 3 bytes" ("0000000000000018", lenHex 3)
+      val () = checkString "length field below 2^28 bytes"
+                 ("000000007ffffff8", lenHex 268435455)
+      val () = checkString "length field of 2^28 bytes"
+                 ("0000000080000000", lenHex 268435456 handle Overflow => "Overflow")
+      val () = checkString "length field of 2^30 - 1 bytes"
+                 ("00000001fffffff8", lenHex 1073741823 handle Overflow => "Overflow")
 
       (* CRC-32 vectors. crc32("") = 0; crc32("123456789") = 0xCBF43926. *)
       val () = section "CRC-32"
